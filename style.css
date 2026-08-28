@@ -1,0 +1,389 @@
+*{box-sizing:border-box}
+:root{
+  --navy:#061a2e;
+  --gold:#e2b75e;
+  --cream:#fff1be;
+  /* Original backgrounds are 941 x 1672. This keeps the ENTIRE image visible. */
+  --frame-w:min(100vw, calc(100dvh * 941 / 1672));
+  --frame-h:min(100dvh, calc(100vw * 1672 / 941));
+}
+html,body{
+  margin:0;width:100%;height:100%;overflow:hidden;background:#031321;
+  font-family:Georgia,"Times New Roman",serif;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+button{font:inherit}
+#app{position:fixed;inset:0;overflow:hidden;background:#031321}
+
+/* Two full viewport panels; each background is CONTAINED, never cropped/stretched. */
+.world{
+  position:absolute;left:0;top:0;width:200vw;height:100dvh;min-height:100vh;
+  transform:translate3d(0,0,0);will-change:transform
+}
+.panel{
+  position:absolute;top:0;width:100vw;height:100dvh;min-height:100vh;
+  overflow:hidden;background:#031321
+}
+.panel-one{left:0}.panel-two{left:100vw}
+.panel-bg{
+  position:absolute;left:50%;top:50%;
+  width:auto;height:100dvh;max-width:100vw;max-height:100dvh;
+  transform:translate(-50%,-50%);
+  object-fit:contain;object-position:center center;
+  pointer-events:none;user-select:none
+}
+@supports not (height:100dvh){.panel-bg{height:100vh}}
+.panel-one:after,.panel-two:after{
+  content:"";position:absolute;
+  width:var(--frame-w);height:100dvh;left:50%;top:0;transform:translateX(-50%);
+  background:linear-gradient(to bottom,rgba(0,7,17,.06),transparent 48%,rgba(0,7,17,.08));
+  pointer-events:none
+}
+
+/* Start shows the actual sky-map underneath; no extra loading design. */
+.start-overlay{
+  position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  transition:opacity .45s ease,visibility .45s ease
+}
+.start-overlay.hide{opacity:0;visibility:hidden;pointer-events:none}
+.start-button{
+  border:1px solid rgba(232,194,105,.8);color:#f4d98d;
+  background:rgba(4,25,44,.91);padding:15px 31px;border-radius:999px;
+  letter-spacing:3.2px;font-size:12px;font-weight:700;
+  box-shadow:0 0 26px rgba(224,180,80,.12),inset 0 0 18px rgba(255,255,255,.03)
+}
+.start-button:active{transform:scale(.97)}
+.start-note{
+  position:absolute;bottom:max(24px,env(safe-area-inset-bottom));
+  color:rgba(235,218,174,.38);font-family:Arial,sans-serif;
+  font-size:10px;letter-spacing:.45px;text-align:center;width:84vw
+}
+
+/* Compass stays well inside the contained background frame. */
+.compass-stage{
+  position:absolute;left:0;top:0;width:100vw;height:100dvh;z-index:9;
+  opacity:0;pointer-events:none;transition:opacity .55s ease
+}
+.compass-stage.show{opacity:1;pointer-events:auto}
+.compass-shell{
+  position:absolute;width:min(calc(var(--frame-w) * .61),330px);aspect-ratio:1;
+  left:50%;top:49%;transform:translate(-50%,-50%) rotate(0deg);
+  border-radius:50%;filter:drop-shadow(0 18px 26px rgba(0,0,0,.34));
+  touch-action:none;will-change:transform
+}
+.compass-shell.lock-spin{animation:compassLockSpin 1.75s cubic-bezier(.25,.65,.25,1) forwards}
+@keyframes compassLockSpin{
+  0%{transform:translate(-50%,-50%) rotate(0deg)}
+  82%{transform:translate(-50%,-50%) rotate(350deg)}
+  100%{transform:translate(-50%,-50%) rotate(360deg)}
+}
+.compass-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+
+/* PNG needle: user will drop assets/needle.png here.
+   Rotation assumes the needle PNG naturally points UP/North at 0deg. */
+.needle{
+  position:absolute;left:50%;top:50%;
+  width:52%;height:52%;
+  transform:translate(-50%,-50%) rotate(0deg);
+  transform-origin:50% 50%;will-change:transform;
+  pointer-events:none
+}
+.needle-img{
+  position:absolute;left:50%;top:50%;
+  max-width:100%;max-height:100%;width:auto;height:100%;
+  transform:translate(-50%,-50%);
+  object-fit:contain;filter:drop-shadow(0 0 8px rgba(255,216,102,.45))
+}
+.needle-fallback{
+  position:absolute;inset:0;display:none;
+  filter:drop-shadow(0 0 7px rgba(255,215,100,.45))
+}
+.fallback-head,.fallback-tail{
+  position:absolute;left:50%;transform:translateX(-50%);width:0;height:0
+}
+.fallback-head{
+  top:2%;border-left:7px solid transparent;border-right:7px solid transparent;
+  border-bottom:0;border-top:42% solid #f1c25d
+}
+.fallback-tail{
+  bottom:2%;border-left:6px solid transparent;border-right:6px solid transparent;
+  border-top:0;border-bottom:37% solid #647b88
+}
+.fallback-pin{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:20px;height:20px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff2ad,#d49a36 48%,#2b2113 52%,#12100c 70%);
+  border:1px solid #ffd97d
+}
+.tap-compass{
+  position:absolute;left:50%;bottom:max(8.5vh,60px);
+  transform:translateX(-50%) translateY(8px);
+  border:0;background:rgba(3,17,31,.88);color:#ffe49a;border-radius:999px;
+  padding:13px 20px;letter-spacing:3.2px;font-size:11px;border:1px solid rgba(255,218,126,.72);box-shadow:0 0 24px rgba(255,202,83,.28);white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .5s ease,transform .5s ease;
+  text-shadow:0 0 12px rgba(255,211,109,.4)
+}
+.tap-compass.ready{
+  opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);
+  animation:softPulse 1.35s ease-in-out infinite
+}
+@keyframes softPulse{50%{opacity:.72;filter:drop-shadow(0 0 8px rgba(255,214,108,.55))}}
+
+/* Banner: enters from the RIGHT edge of the sky-map, crosses it, and disappears at the LEFT edge.
+   The clip is exactly the artwork frame, so it never appears over the navy side bars. */
+.banner-clip{
+  position:absolute;z-index:12;top:0;left:calc(50vw - var(--frame-w)/2);
+  width:var(--frame-w);height:100dvh;overflow:hidden;pointer-events:none
+}
+.instruction-banner{
+  --banner-w:min(calc(var(--frame-w) * .69),390px);
+  position:absolute;top:max(4.3vh,24px);left:100%;width:var(--banner-w);
+  opacity:0;pointer-events:none;will-change:transform,opacity
+}
+.instruction-banner.show{animation:bannerFly 7.3s 0s linear infinite}
+.instruction-banner img{display:block;width:100%;height:auto}
+.banner-cover{
+  position:absolute;left:49%;top:30%;width:45%;height:39%;
+  background:linear-gradient(90deg,rgba(221,184,111,.9),rgba(230,199,137,.96),rgba(218,179,102,.91));
+  border-radius:3px
+}
+.banner-text{
+  position:absolute;left:49%;top:30%;width:45%;height:39%;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  color:#10263a;font-weight:700;font-size:clamp(7px,2.15vw,11px);letter-spacing:1.05px
+}
+@keyframes bannerFly{
+  0%{opacity:1;transform:translate3d(0,0,0)}
+  96%{opacity:1}
+  100%{opacity:0;transform:translate3d(calc(-1 * (var(--frame-w) + var(--banner-w))),1vh,0)}
+}
+.instruction-banner.depart{animation:none!important;opacity:0!important}
+
+/* Mobile-safe route transition.
+   iPhone Safari can struggle with large animated SVG blur filters,
+   so the route uses two plain strokes and JS reveals them by their real path length. */
+.route-svg{
+  position:absolute;left:0;top:0;width:200vw;height:100dvh;z-index:40;
+  pointer-events:none;overflow:visible;opacity:0;
+  transition:opacity .08s linear;
+  transform:translateZ(0);will-change:opacity
+}
+.route-svg.active{opacity:1}
+#routeGlow,#routePath{
+  opacity:0;
+  vector-effect:non-scaling-stroke;
+  stroke-linecap:round;stroke-linejoin:round;
+  will-change:stroke-dashoffset,opacity
+}
+#routeGlow{stroke-width:25!important;opacity:0}
+#routePath{stroke-width:8!important;opacity:0}
+.route-svg.draw #routeGlow{opacity:.38}
+.route-svg.draw #routePath{opacity:1}
+.world.travel{animation:cameraFollow 1.62s .18s cubic-bezier(.22,.72,.25,1) forwards}
+@keyframes cameraFollow{
+  0%{transform:translate3d(0,0,0)}
+  12%{transform:translate3d(-3vw,0,0)}
+  100%{transform:translate3d(-100vw,0,0)}
+}
+.compass-stage.depart{animation:compassDepart .72s ease forwards}
+@keyframes compassDepart{to{opacity:0;transform:scale(.94)}}
+
+/* Scene 2 planes: small distant planes that enter and leave ONLY through the artwork frame. */
+.planes-layer{
+  position:absolute;left:calc(150vw - var(--frame-w)/2);top:0;
+  width:var(--frame-w);height:100dvh;z-index:70;overflow:hidden;
+  pointer-events:none;opacity:0;transition:opacity 1s ease,filter .8s ease
+}
+.planes-layer.show{opacity:.78}
+.fly-plane{
+  position:absolute;width:min(calc(var(--frame-w) * .105),66px);
+  filter:drop-shadow(0 4px 6px rgba(0,0,0,.22));will-change:transform,opacity
+}
+.plane-a{top:18%;left:-18%;animation:planeFlowRight 11.5s .2s linear infinite}
+.plane-b{top:27%;left:112%;opacity:.72;transform:scaleX(-1);animation:planeFlowLeft 13s 3.4s linear infinite}
+.plane-c{top:10%;left:-20%;opacity:.58;animation:planeFlowRight 15.5s 5.8s linear infinite}
+.plane-d{top:38%;left:114%;opacity:.52;transform:scaleX(-1);animation:planeFlowLeft 17s 8.1s linear infinite}
+@keyframes planeFlowRight{
+  0%{transform:translate3d(0,0,0) rotate(1deg) scale(.78);opacity:0}
+  8%{opacity:.9}
+  48%{transform:translate3d(calc(var(--frame-w) * .68),1vh,0) rotate(1deg) scale(1)}
+  92%{opacity:.9}
+  100%{transform:translate3d(calc(var(--frame-w) * 1.42),2vh,0) rotate(1deg) scale(.82);opacity:0}
+}
+@keyframes planeFlowLeft{
+  0%{transform:scaleX(-1) translate3d(0,0,0) rotate(-1deg) scale(.78);opacity:0}
+  8%{opacity:.72}
+  48%{transform:scaleX(-1) translate3d(calc(var(--frame-w) * .68),-1vh,0) rotate(-1deg) scale(1)}
+  92%{opacity:.72}
+  100%{transform:scaleX(-1) translate3d(calc(var(--frame-w) * 1.42),-2vh,0) rotate(-1deg) scale(.82);opacity:0}
+}
+.planes-layer.quiet{opacity:.78;filter:none}
+
+/* Bible composition matched closely to the supplied reference:
+   a CLOSED image simply cross-fades into ONE OPEN image. No page layers or page flips. */
+.bible-stage{position:absolute;left:100vw;top:0;width:100vw;height:100dvh;z-index:65;pointer-events:none}
+.bible-button{
+  position:absolute;left:50%;top:62.5%;width:min(calc(var(--frame-w) * .94),520px);aspect-ratio:448/185;
+  transform:translate(-50%,-50%) scale(.36);opacity:0;border:0;background:transparent;padding:0;
+  pointer-events:none;filter:drop-shadow(0 16px 20px rgba(0,0,0,.30));
+  transition:transform .72s cubic-bezier(.18,.75,.25,1),opacity .55s ease
+}
+.bible-stage.arrived .bible-button{opacity:1;transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.bible-stack{position:absolute;inset:0}
+.bible-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
+.open-book{opacity:0;z-index:9;transform:scale(.985);transition:opacity .74s ease,transform .84s cubic-bezier(.2,.75,.25,1)}
+.closed-book{opacity:1;z-index:10;transition:opacity .68s ease,transform .78s cubic-bezier(.2,.75,.25,1)}
+.bible-button.opening .closed-book{opacity:0;transform:scale(.97)}
+.bible-button.opening .open-book{opacity:1;transform:scale(1)}
+
+.tap-bible{
+  position:absolute;left:50%;top:78.8%;transform:translateX(-50%) translateY(8px);
+  color:#f3d47e;font-size:10px;letter-spacing:3px;background:rgba(3,18,31,.54);
+  border-radius:999px;padding:9px 14px;opacity:0;transition:opacity .5s ease,transform .5s ease;
+  text-shadow:0 0 12px rgba(255,211,108,.45)
+}
+.bible-stage.arrived .tap-bible{opacity:1;transform:translateX(-50%) translateY(0);animation:softPulse 1.35s infinite}
+.bible-stage.opened .tap-bible{opacity:0!important}
+
+.bible-glow{
+  position:absolute;left:50%;top:62%;width:min(calc(var(--frame-w)*.83),430px);height:min(calc(var(--frame-w)*.22),112px);
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(ellipse,rgba(255,235,174,.52),rgba(255,194,62,.13) 49%,transparent 77%);
+  filter:blur(15px);opacity:0;transition:opacity .7s ease
+}
+.bible-stage.arrived .bible-glow{opacity:.30}
+
+/* Five separated, wider rays. Their origin sits on the open Bible itself. */
+.light-burst{
+  position:absolute;left:50%;top:58.8%;width:1px;height:1px;opacity:0;
+  pointer-events:none;mix-blend-mode:screen
+}
+.bible-stage.light .light-burst{opacity:1}
+.beam{
+  position:absolute;left:0;bottom:0;transform-origin:50% 100%;
+  width:min(calc(var(--frame-w)*.31),154px);height:42vh;
+  background:linear-gradient(to top,rgba(255,250,225,.48),rgba(255,232,164,.17) 38%,rgba(255,221,124,.045) 72%,transparent 100%);
+  clip-path:polygon(48% 100%,52% 100%,88% 0,12% 0);filter:blur(10px)
+}
+.beam-one{transform:translateX(-50%) rotate(-24deg);opacity:.11}
+.beam-two{transform:translateX(-50%) rotate(-12deg);opacity:.17}
+.beam-three{transform:translateX(-50%) rotate(0deg);opacity:.25}
+.beam-four{transform:translateX(-50%) rotate(12deg);opacity:.17}
+.beam-five{transform:translateX(-50%) rotate(24deg);opacity:.11}
+.light-core{
+  position:absolute;left:0;top:0;width:min(calc(var(--frame-w)*.22),108px);aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle,rgba(255,254,239,.72) 0,rgba(255,230,160,.36) 27%,rgba(255,201,82,.11) 53%,transparent 76%);
+  filter:blur(8px)
+}
+.bible-stage.light .beam{animation:beamRise 1.0s ease-out both}
+.bible-stage.light .light-core{animation:coreGlow 1.1s ease-out both}
+@keyframes beamRise{from{height:0;opacity:0}to{opacity:inherit}}
+@keyframes coreGlow{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}55%{opacity:.8}100%{transform:translate(-50%,-50%) scale(1)}}
+
+/* Bigger verse, directly above the open Bible like the reference. */
+.verse-image{
+  position:absolute;left:50%;top:24.5%;z-index:90;width:min(calc(var(--frame-w)*1.34),820px);max-height:35vh;object-fit:contain;
+  transform:translate(-50%,12px) scale(.96);opacity:0;filter:drop-shadow(0 0 18px rgba(255,203,85,.26));
+  transition:opacity .74s ease,transform .74s ease
+}
+.bible-stage.verse .verse-image{opacity:1;transform:translate(-50%,0) scale(1)}
+
+/* Fallback note. */
+.permission-fallback{
+  position:fixed;left:50%;bottom:max(17px,env(safe-area-inset-bottom));
+  z-index:70;transform:translateX(-50%);width:min(90vw,520px);text-align:center;
+  color:rgba(255,229,165,.92);font-family:Arial,sans-serif;font-size:13px;font-weight:700;
+  line-height:1.35;letter-spacing:.5px;padding:9px 13px;border-radius:12px;
+  background:rgba(3,18,31,.72);border:1px solid rgba(232,194,105,.30);
+  text-shadow:0 0 10px rgba(255,211,108,.22);opacity:0;pointer-events:none;transition:opacity .3s ease
+}
+.permission-fallback.show{opacity:1}
+
+@media(max-height:690px){
+  .compass-shell{width:min(calc(var(--frame-w)*.55),290px)}
+  .instruction-banner{top:12px}
+  .tap-compass{bottom:38px}
+  .bible-button{top:63%;width:min(calc(var(--frame-w)*.93),460px)}
+  .tap-bible{top:80%}
+  .verse-image{top:22%;max-height:33vh;width:min(calc(var(--frame-w)*1.28),760px)}
+}
+@media(max-width:360px){
+  .banner-text{font-size:8px;letter-spacing:1px}
+  .tap-compass,.tap-bible{font-size:9px;letter-spacing:2px}
+}
+
+/* V7 MOBILE TRANSITION OVERRIDE — intentionally slower and brighter so it is visible on iPhone/Android. */
+.route-svg{z-index:55!important;opacity:0;}
+.route-svg.active{opacity:1!important;}
+#routeGlow{stroke-width:24!important;opacity:0;filter:none!important;}
+#routePath{stroke-width:7.5!important;opacity:0;filter:none!important;}
+.route-svg.draw #routeGlow{opacity:.42!important;}
+.route-svg.draw #routePath{opacity:1!important;}
+.world{transition:transform 3.4s cubic-bezier(.22,.61,.24,1);}
+.world.travel{animation:none!important;transform:translate3d(-100vw,0,0)!important;}
+.compass-stage.depart{animation:compassDepartV7 1.15s ease forwards!important;}
+@keyframes compassDepartV7{to{opacity:0;transform:scale(.94)}}
+
+@media (max-width:600px){
+  #routeGlow{stroke-width:26!important;}
+  #routePath{stroke-width:8!important;}
+}
+
+
+/* V10 mobile reliability fixes: keep artwork anchored to the top edge, reduce GPU work,
+   and keep the glowing route BEHIND the Bible at the endpoint. */
+@media (max-width:600px){
+  .panel-one .panel-bg{
+    top:0;
+    transform:translateX(-50%);
+  }
+  .panel-one:after{top:0}
+  .start-note{font-size:10px;bottom:max(18px,env(safe-area-inset-bottom))}
+  .permission-fallback{font-size:13px;bottom:max(18px,env(safe-area-inset-bottom))}
+  .route-svg{z-index:42!important;}
+  #routeGlow{stroke-width:23!important;}
+  #routePath{stroke-width:7.2!important;}
+  .world{transition-duration:3.4s;transition-timing-function:cubic-bezier(.22,.61,.24,1);}
+  .bible-stage{z-index:65;}
+}
+
+@media (prefers-reduced-motion: reduce){
+  .world{transition-duration:3.4s!important;}
+}
+
+/* v10.1: keep verse visibly above scene effects on mobile browsers. */
+.bible-stage.verse .verse-image{visibility:visible!important;opacity:1!important;z-index:90!important;}
+
+
+/* V10.2 — camera-led scene journey. Keep both panels on one GPU layer so mobile
+   Safari/Chrome animate the full 100vw travel as one continuous rightward camera move. */
+.world{
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  transform:translate3d(0,0,0);
+}
+.world.travel{
+  transform:translate3d(-100vw,0,0)!important;
+}
+.panel,.route-svg,.bible-stage{
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+}
+
+
+/* V11 — Scene 1 and its transition removed. Scene 2 is the opening scene. */
+.world.scene2-only{
+  width:100vw!important;
+  transform:none!important;
+  transition:none!important;
+}
+.world.scene2-only .panel-two{
+  left:0!important;
+}
+.world.scene2-only .planes-layer{
+  left:calc(50vw - var(--frame-w)/2)!important;
+}
+.world.scene2-only .bible-stage{
+  left:0!important;
+}

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#061a2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Metanoia Journey</title>
+
+  <link rel="preload" href="assets/sky-map.webp" as="image">
+  <link rel="stylesheet" href="style.css?v=10.2">
+</head>
+<body>
+  <main id="app">
+    <div id="world" class="world scene2-only">
+      <section class="panel panel-two">
+        <img class="panel-bg" src="assets/scene2-background.webp" alt="">
+      </section>
+
+      <div id="planesLayer" class="planes-layer">
+        <img src="assets/plane.webp" class="fly-plane plane-a" alt="">
+        <img src="assets/plane.webp" class="fly-plane plane-b" alt="">
+        <img src="assets/plane.webp" class="fly-plane plane-c" alt="">
+        <img src="assets/plane.webp" class="fly-plane plane-d" alt="">
+      </div>
+
+      <div id="bibleStage" class="bible-stage">
+        <div id="bibleGlow" class="bible-glow"></div>
+        <button id="bibleButton" class="bible-button" aria-label="Open the Bible">
+          <div class="bible-stack">
+            <img src="assets/bible-closed.png" class="bible-layer closed-book" alt="الكتاب المقدس">
+            <img src="assets/bible-open.png" class="bible-layer open-book" alt="الكتاب المقدس مفتوح">
+          </div>
+        </button>
+
+        <div id="tapBible" class="tap-bible">TAP THE BIBLE</div>
+
+        <div id="lightBurst" class="light-burst">
+          <div class="beam beam-one"></div>
+          <div class="beam beam-two"></div>
+          <div class="beam beam-three"></div>
+          <div class="beam beam-four"></div>
+          <div class="beam beam-five"></div>
+          <div class="light-core"></div>
+        </div>
+
+        <img id="verseImage" src="assets/verse.webp" class="verse-image" alt="Bible verse">
+      </div>
+    </div>
+
+    <div id="startOverlay" class="start-overlay">
+      <button id="startButton" class="start-button">TAP TO START</button>
+    </div>
+
+    <audio id="music" src="assets/music.mp3" preload="metadata"></audio>
+  </main>
+  <script src="script.js?v=11.0"></script>
+</body>
+</html>
